@@ -33,10 +33,12 @@ trade only fires on a genuine multi-hour move.
 Graded with the kit's own command
 (`node cli/makefun.mjs grade-local --kit <kit> --bot . --driver process`):
 
-- Net PnL: **+$9.68** on the frozen 24h dev window (gate: > $0)
-- Trades: **24** (race guardrail: ≥ 20)
+- Net PnL: **+$7.82** on the frozen 24h dev window (gate: > $0)
+- Trades: **26** (race guardrail: ≥ 20)
 - Max drawdown: **0.57%** (race guardrail: ≤ 25%)
-- Fees: $3.22
+- Win rate: 33.3%
+- Fees: $3.63 (net PnL at 2x fees: +$4.18)
+- L1 regrade: reproduced byte for byte
 
 ## Layout
 
