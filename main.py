@@ -92,6 +92,14 @@ class Rider:
         if cool:
             st["cool"] = COOLDOWN_BARS
 
+    def _buy_order(self, sym, amt):
+        return {"side": "buy", "symbol": sym, "notional_quote_units": amt,
+                "max_slippage_bps": MAX_SLIPPAGE_BPS}
+
+    def _sell_order(self, sym, qty):
+        return {"side": "sell", "symbol": sym, "qty": qty,
+                "max_slippage_bps": MAX_SLIPPAGE_BPS}
+
     def decide(self, state, batch):
         for bar in batch["bars"]:
             sym = bar["symbol"]
@@ -126,8 +134,7 @@ class Rider:
                 if (not st["tp1"] and st["held"] >= MIN_HOLD_BARS
                         and close * BPS >= st["entry"] * (BPS + TP1_BPS)):
                     sell_q = qty // 2 if qty // 2 > 0 else qty
-                    orders.append({"side": "sell", "symbol": sym, "qty": sell_q,
-                                   "max_slippage_bps": MAX_SLIPPAGE_BPS})
+                    orders.append(self._sell_order(sym, sell_q))
                     st["tp1"] = True
                     if sell_q >= qty:
                         self._reset(st, cool=True)
@@ -136,8 +143,7 @@ class Rider:
                 if (st["tp1"] and not st["tp2"] and st["held"] >= MIN_HOLD_BARS
                         and close * BPS >= st["entry"] * (BPS + TP2_BPS)):
                     sell_q = qty // 2 if qty // 2 > 0 else qty
-                    orders.append({"side": "sell", "symbol": sym, "qty": sell_q,
-                                   "max_slippage_bps": MAX_SLIPPAGE_BPS})
+                    orders.append(self._sell_order(sym, sell_q))
                     st["tp2"] = True
                     if sell_q >= qty:
                         self._reset(st, cool=True)
@@ -151,8 +157,7 @@ class Rider:
                     if ret is not None and ret <= EXIT_BPS:
                         exit_now = True
                 if exit_now:
-                    orders.append({"side": "sell", "symbol": sym, "qty": qty,
-                                   "max_slippage_bps": MAX_SLIPPAGE_BPS})
+                    orders.append(self._sell_order(sym, qty))
                     self._reset(st, cool=True)
                 elif (st["tr"] < MAX_TRANCHES and st["cool"] == 0
                         and ret is not None and ret >= ENTRY_BPS[sym]
@@ -160,9 +165,7 @@ class Rider:
                     amt = state.equity * TRANCHE_NUM // TRANCHE_DEN
                     amt = min(amt, state.weight_room(sym))
                     if amt >= MIN_NOTIONAL and spent + amt <= state.cash:
-                        orders.append({"side": "buy", "symbol": sym,
-                                       "notional_quote_units": amt,
-                                       "max_slippage_bps": MAX_SLIPPAGE_BPS})
+                        orders.append(self._buy_order(sym, amt))
                         spent += amt
                         st["tr"] += 1
                         st["last_add"] = close
@@ -177,9 +180,7 @@ class Rider:
                     amt = state.equity * TRANCHE_NUM // TRANCHE_DEN
                     amt = min(amt, state.weight_room(sym))
                     if amt >= MIN_NOTIONAL and spent + amt <= state.cash:
-                        orders.append({"side": "buy", "symbol": sym,
-                                       "notional_quote_units": amt,
-                                       "max_slippage_bps": MAX_SLIPPAGE_BPS})
+                        orders.append(self._buy_order(sym, amt))
                         spent += amt
                         st["tr"] = 1
                         st["entry"] = close
